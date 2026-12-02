@@ -1,0 +1,8 @@
+# Local third-party stubs. Run from the project root: docker compose -f scripts/docker/compose.yaml up -d
+services:
+  exchange-rates:
+    image: wiremock/wiremock:3.13.1
+    ports:
+      - "8089:8080"
+    volumes:
+      - ../wiremock:/home/wiremock

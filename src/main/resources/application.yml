@@ -1,3 +1,11 @@
 spring:
   application:
     name: cosmo-cats-marketplace
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+
+exchange-rate:
+  base-url: ${EXCHANGE_RATE_URL:http://localhost:8089}
+  connect-timeout: 1s
+  read-timeout: 2s
