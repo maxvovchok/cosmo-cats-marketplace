@@ -31,3 +31,12 @@ docker compose -f scripts/docker/compose.yaml up -d   # WireMock stub of the exc
 |---|---|---|
 | `lab1-draft` | `main` | Lab 1, first attempt with typical smells, marked in self-review |
 | `lab1-fixes` | `lab1-draft` | Lab 1, fixes for every self-review thread |
+| `lab2-tests` | `lab1-fixes` | Lab 2, unit / controller / integration tests, CI, JaCoCo |
+
+## Tests
+
+```bash
+./gradlew build    # unit tests (*Test), integration tests (*IT), JaCoCo report and the 80% per-file line coverage check
+```
+
+Coverage report: `build/reports/coverage/index.html`. CI runs the same build on every pull request.

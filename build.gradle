@@ -17,6 +17,14 @@ tasks.withType(JavaCompile).configureEach {
 	options.compilerArgs << '-parameters'
 }
 
+ext {
+	// Minimal line coverage of every source file, the build fails below it
+	minimumCoveragePerFile = 0.8
+	filesExcludedFromCoverage = [
+			"**/*MarketplaceApplication.*"
+	]
+}
+
 repositories {
 	mavenCentral()
 }
@@ -32,11 +40,14 @@ dependencies {
 	annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-restclient-test'
+	testImplementation 'org.wiremock:wiremock-standalone:3.13.1'
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
-tasks.named('test') {
-	useJUnitPlatform()
-}
+apply from: "${rootProject.projectDir}/gradle/test.gradle"
+apply from: "${rootProject.projectDir}/gradle/jacoco.gradle"
+
+check.dependsOn jacocoTestCoverageVerification
