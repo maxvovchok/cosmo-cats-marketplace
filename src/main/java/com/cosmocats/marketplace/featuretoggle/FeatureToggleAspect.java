@@ -7,6 +7,7 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.stereotype.Component;
 
@@ -31,8 +32,11 @@ public class FeatureToggleAspect {
     }
 
     private Feature resolveFeature(ProceedingJoinPoint joinPoint) {
-        Method method = ((MethodSignature) joinPoint.getSignature()).getMethod();
-        Class<?> targetClass = joinPoint.getTarget() != null ? joinPoint.getTarget().getClass() : method.getDeclaringClass();
+        Method signatureMethod = ((MethodSignature) joinPoint.getSignature()).getMethod();
+        Class<?> targetClass = joinPoint.getTarget() != null
+                ? AopUtils.getTargetClass(joinPoint.getTarget()) : signatureMethod.getDeclaringClass();
+        // behind a JDK proxy the signature holds the interface method, the annotation is on the implementation
+        Method method = AopUtils.getMostSpecificMethod(signatureMethod, targetClass);
         FeatureToggle toggle = AnnotatedElementUtils.findMergedAnnotation(method, FeatureToggle.class);
         if (toggle == null) {
             toggle = AnnotatedElementUtils.findMergedAnnotation(targetClass, FeatureToggle.class);
