@@ -11,6 +11,9 @@ spring:
       ddl-auto: validate
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+    # Without any context Liquibase runs every changeset, the demo ones too.
+    # An explicit context keeps demo data out unless the local profile asks for it.
+    contexts: default
   jackson:
     deserialization:
       accept-float-as-int: false
