@@ -37,7 +37,7 @@ class FeatureToggleConfigTest {
         boolean yamlValue = !Boolean.parseBoolean(envValue);
         runner.withPropertyValues("feature.kittyProducts.enabled=" + yamlValue)
                 .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
-                        new SystemEnvironmentPropertySource("test-env", Map.of("FEATURE_KITTYPRODUCTS_ENABLED", envValue))))
+                        new SystemEnvironmentPropertySource("test-systemEnvironment", Map.of("FEATURE_KITTYPRODUCTS_ENABLED", envValue))))
                 .run(context -> assertThat(context.getBean(FeatureFlags.class).isEnabled("kittyProducts"))
                         .isEqualTo(Boolean.parseBoolean(envValue)));
     }
