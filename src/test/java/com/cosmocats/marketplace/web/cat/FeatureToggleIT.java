@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The toggles as they are configured in application.yml, and switched for another environment. */
@@ -22,6 +23,7 @@ class FeatureToggleIT {
     @Nested
     @SpringBootTest
     @Import(PostgresTestcontainersConfig.class)
+    @ActiveProfiles("no-auth")
     @AutoConfigureMockMvc
     class WithApplicationYaml {
 
@@ -54,6 +56,7 @@ class FeatureToggleIT {
 
     @Nested
     @Import(PostgresTestcontainersConfig.class)
+    @ActiveProfiles("no-auth")
     @SpringBootTest(properties = {"feature.cosmoCats.enabled=false", "feature.kitty-products.enabled=true"})
     @AutoConfigureMockMvc
     class WithSwitchedFlags {
