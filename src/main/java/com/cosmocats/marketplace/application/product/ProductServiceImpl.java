@@ -6,6 +6,7 @@ import com.cosmocats.marketplace.domain.product.ProductRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Product createProduct(Product product) {
         productValidationService.validateForSave(product, null);
         Product created = productRepository.save(product.toBuilder().id(UUID.randomUUID()).build());
@@ -43,6 +45,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Product updateProduct(UUID id, Product product) {
         getProduct(id);
         productValidationService.validateForSave(product, id);
@@ -53,6 +56,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteProduct(UUID id) {
         if (!productRepository.deleteById(id)) {
             throw new ProductNotFoundException(id);

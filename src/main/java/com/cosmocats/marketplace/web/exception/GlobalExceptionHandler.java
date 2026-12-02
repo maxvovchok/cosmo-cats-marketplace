@@ -23,6 +23,7 @@ import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -175,6 +176,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleConcurrentUpdate(ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {
         return respond(HttpStatus.CONFLICT, "concurrent-update", "Concurrent update",
                 "The resource was changed by another request, reload it and try again", request);
+    }
+
+    /** {@code @PreAuthorize} on a service said no: without this the catch-all below would answer 500. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        log.info("Access denied to {} {}", request.getMethod(), request.getRequestURI());
+        return respond(HttpStatus.FORBIDDEN, "forbidden", "Forbidden", "You are not allowed to do this", request);
     }
 
     /** A disabled feature looks like a missing resource to the client. */

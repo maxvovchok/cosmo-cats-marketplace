@@ -29,3 +29,15 @@ feature:
     enabled: true
   kittyProducts:
     enabled: false
+
+security:
+  jwt:
+    # The identity provider; locally WireMock serves its public keys (scripts/wiremock)
+    jwk-set-uri: ${JWK_SET_URI:http://localhost:8089/.well-known/jwks.json}
+    issuer: ${JWT_ISSUER:http://localhost:8089}
+    audience: cosmo-cats-marketplace
+  api-key:
+    header: X-API-Key
+    clients:
+      # SHA-256 of the key; the local key "dev-committee-key" is in the README
+      intergalactic-committee: ${COMMITTEE_API_KEY_SHA256:d1c2408d8134416d13593727baf83c8e01d8c83f6ab87a4b25c875aed769e362}
