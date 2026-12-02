@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - include:
+      file: changes/001-create-sequences-and-tables.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-seed-categories.yaml
+      relativeToChangelogFile: true
+  - changeSet:
+      id: tag-1.0.0
+      author: maksym.vovchok
+      changes:
+        - tagDatabase:
+            tag: 1.0.0
+  - include:
+      file: changes/003-product-name-unique-in-category.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/004-product-name-index.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/005-cosmo-cat-email-unique.yaml
+      relativeToChangelogFile: true
+  - changeSet:
+      id: tag-1.1.0
+      author: maksym.vovchok
+      changes:
+        - tagDatabase:
+            tag: 1.1.0
+  - include:
+      file: changes/006-demo-data.yaml
+      relativeToChangelogFile: true

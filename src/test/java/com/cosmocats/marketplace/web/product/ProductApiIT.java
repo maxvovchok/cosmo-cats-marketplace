@@ -13,7 +13,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.cosmocats.marketplace.infrastructure.persistence.InMemoryProductRepository;
+import com.cosmocats.marketplace.support.DatabaseCleaner;
+import com.cosmocats.marketplace.support.PostgresTestcontainersConfig;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,14 +23,17 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** The whole application: controller → services → in-memory repositories, exchange service stubbed by WireMock. */
+/** The whole application: controller → services → PostgreSQL in Testcontainers, exchange service stubbed by WireMock. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresTestcontainersConfig.class)
 class ProductApiIT {
 
     private static final String PRODUCTS = "/api/v1/products";
@@ -47,11 +51,16 @@ class ProductApiIT {
     private MockMvc mockMvc;
 
     @Autowired
-    private InMemoryProductRepository productRepository;
+    private JdbcTemplate jdbc;
+
+    private long toys;
+    private long food;
 
     @BeforeEach
-    void cleanStore() {
-        productRepository.deleteAll();
+    void cleanDatabase() {
+        DatabaseCleaner.clean(jdbc);
+        toys = DatabaseCleaner.categoryId(jdbc, "Toys");
+        food = DatabaseCleaner.categoryId(jdbc, "Food");
     }
 
     private String create(String name, String price, long categoryId) throws Exception {
@@ -66,15 +75,15 @@ class ProductApiIT {
 
     @Test
     void fullCrudThroughAllLayers() throws Exception {
-        String id = create("Comet Yarn", "12.99", 1);
+        String id = create("Comet Yarn", "12.99", toys);
 
         mockMvc.perform(get(PRODUCTS + "/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Comet Yarn"));
 
         mockMvc.perform(put(PRODUCTS + "/{id}", id).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"name":"Comet Yarn XL","price":15.00,"stockQuantity":3,"categoryId":1,"sellerEmail":"cat@space.io"}
-                        """))
+                        {"name":"Comet Yarn XL","price":15.00,"stockQuantity":3,"categoryId":%d,"sellerEmail":"cat@space.io"}
+                        """.formatted(toys)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.price").value(15.00));
 
@@ -85,9 +94,9 @@ class ProductApiIT {
 
     @Test
     void walksAllPagesInStableOrder() throws Exception {
-        create("Star Milk", "4.50", 2);
-        create("Asteroid Ball", "3.00", 1);
-        create("Moon Cheese", "9.10", 2);
+        create("Star Milk", "4.50", food);
+        create("Asteroid Ball", "3.00", toys);
+        create("Moon Cheese", "9.10", food);
 
         mockMvc.perform(get(PRODUCTS).param("page", "0").param("size", "2"))
                 .andExpect(jsonPath("$.content[*].name").value(contains("Asteroid Ball", "Moon Cheese")))
@@ -99,20 +108,20 @@ class ProductApiIT {
 
     @Test
     void duplicateNameInSameCategoryIsConflictButOtherCategoryIsFine() throws Exception {
-        create("Galaxy Treat", "2.00", 2);
+        create("Galaxy Treat", "2.00", food);
 
         mockMvc.perform(post(PRODUCTS).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"name":"galaxy treat","price":2.00,"stockQuantity":1,"categoryId":2,"sellerEmail":"cat@space.io"}
-                        """))
+                        {"name":"galaxy treat","price":2.00,"stockQuantity":1,"categoryId":%d,"sellerEmail":"cat@space.io"}
+                        """.formatted(food)))
                 .andExpect(status().isConflict());
-        create("Galaxy Treat", "2.00", 1);
+        create("Galaxy Treat", "2.00", toys);
     }
 
     @Test
     void updateDoesNotCreateMissingProduct() throws Exception {
         mockMvc.perform(put(PRODUCTS + "/{id}", "00000000-0000-0000-0000-000000000001").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"name":"Star Ghost","price":1.00,"stockQuantity":1,"categoryId":1,"sellerEmail":"cat@space.io"}
-                        """))
+                        {"name":"Star Ghost","price":1.00,"stockQuantity":1,"categoryId":%d,"sellerEmail":"cat@space.io"}
+                        """.formatted(toys)))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get(PRODUCTS)).andExpect(jsonPath("$.content", hasSize(0)));
     }
@@ -127,7 +136,7 @@ class ProductApiIT {
 
     @Test
     void priceUsesExchangeService() throws Exception {
-        String id = create("Nebula Catnip", "10.00", 2);
+        String id = create("Nebula Catnip", "10.00", food);
         exchange.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlEqualTo("/api/v1/rates/USD/UAH"))
                 .willReturn(okJson("{\"base\":\"USD\",\"target\":\"UAH\",\"rate\":41.35}")));
 
@@ -138,7 +147,7 @@ class ProductApiIT {
 
     @Test
     void priceIsUnavailableWhenExchangeServiceIsDown() throws Exception {
-        String id = create("Nebula Catnip", "10.00", 2);
+        String id = create("Nebula Catnip", "10.00", food);
         exchange.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlEqualTo("/api/v1/rates/USD/EUR"))
                 .willReturn(aResponse().withStatus(503)));
 

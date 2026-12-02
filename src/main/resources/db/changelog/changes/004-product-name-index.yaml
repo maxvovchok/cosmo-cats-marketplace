@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-product-name-index
+      author: maksym.vovchok
+      comment: Search and sorting by product name ignore case
+      changes:
+        - sql:
+            sql: CREATE INDEX idx_product_name ON product (lower(name));
+      rollback:
+        - sql:
+            sql: DROP INDEX idx_product_name;

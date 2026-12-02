@@ -9,6 +9,7 @@ import com.cosmocats.marketplace.domain.order.OrderItem;
 import com.cosmocats.marketplace.domain.order.OrderStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,6 +47,18 @@ class OrderTest {
         cart.addProduct(UUID.randomUUID(), 1, BigDecimal.TEN);
 
         assertThat(order.getItems()).hasSize(1);
+    }
+
+    @Test
+    void placeAndRestore() {
+        UUID product = UUID.randomUUID();
+        Order placed = Order.place("cat@space.io", List.of(new OrderItem(product, 1, BigDecimal.TEN)), NOW);
+        Order restored = Order.restore(placed.getId(), "cat@space.io", placed.getItems(), NOW, OrderStatus.SHIPPED);
+
+        assertThat(placed.getStatus()).isEqualTo(OrderStatus.CREATED);
+        assertThat(restored.getStatus()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(restored.total()).isEqualByComparingTo("10");
+        assertThatThrownBy(() -> Order.place("cat@space.io", List.of(), NOW)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

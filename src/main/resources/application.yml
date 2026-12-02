@@ -1,6 +1,16 @@
 spring:
   application:
     name: cosmo-cats-marketplace
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/cosmo_cats}
+    username: ${DB_USER:cosmo}
+    password: ${DB_PASSWORD:cosmo}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   jackson:
     deserialization:
       accept-float-as-int: false

@@ -27,6 +27,21 @@ public class Order {
         this.status = OrderStatus.CREATED;
     }
 
+    /** A new order from order lines; prices in the lines are the snapshot at ordering time. */
+    public static Order place(String customerEmail, List<OrderItem> items, Instant now) {
+        if (items.isEmpty()) {
+            throw new IllegalStateException("An order needs at least one item");
+        }
+        return new Order(UUID.randomUUID(), customerEmail, items, now);
+    }
+
+    /** Rebuilds an order that is already stored. */
+    public static Order restore(UUID id, String customerEmail, List<OrderItem> items, Instant createdAt, OrderStatus status) {
+        Order order = new Order(id, customerEmail, items, createdAt);
+        order.status = status;
+        return order;
+    }
+
     public static Order checkout(Cart cart, Instant now) {
         if (cart.isEmpty()) {
             throw new IllegalStateException("Cannot place an order from an empty cart");

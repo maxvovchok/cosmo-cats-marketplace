@@ -4,11 +4,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cosmocats.marketplace.support.DatabaseCleaner;
+import com.cosmocats.marketplace.support.PostgresTestcontainersConfig;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The toggles as they are configured in application.yml, and switched for another environment. */
@@ -16,11 +21,21 @@ class FeatureToggleIT {
 
     @Nested
     @SpringBootTest
+    @Import(PostgresTestcontainersConfig.class)
     @AutoConfigureMockMvc
     class WithApplicationYaml {
 
         @Autowired
         private MockMvc mockMvc;
+
+        @Autowired
+        private JdbcTemplate jdbc;
+
+        @BeforeEach
+        void addCat() {
+            DatabaseCleaner.clean(jdbc);
+            jdbc.update("INSERT INTO cosmo_cat (id, name, home_planet, email) VALUES (nextval('cosmo_cat_seq'), 'Captain Whiskers', 'Mars', 'whiskers@cosmo-cats.space')");
+        }
 
         @Test
         void cosmoCatsAreOn() throws Exception {
@@ -38,6 +53,7 @@ class FeatureToggleIT {
     }
 
     @Nested
+    @Import(PostgresTestcontainersConfig.class)
     @SpringBootTest(properties = {"feature.cosmoCats.enabled=false", "feature.kitty-products.enabled=true"})
     @AutoConfigureMockMvc
     class WithSwitchedFlags {

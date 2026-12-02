@@ -1,6 +1,12 @@
 package com.cosmocats.marketplace.web.exception;
 
+import com.cosmocats.marketplace.application.exception.CategoryAlreadyExistsException;
+import com.cosmocats.marketplace.application.exception.CategoryInUseException;
 import com.cosmocats.marketplace.application.exception.CategoryNotFoundException;
+import com.cosmocats.marketplace.application.exception.InsufficientStockException;
+import com.cosmocats.marketplace.application.exception.InvalidOrderStatusTransitionException;
+import com.cosmocats.marketplace.application.exception.OrderNotFoundException;
+import com.cosmocats.marketplace.application.exception.OrderedProductNotFoundException;
 import com.cosmocats.marketplace.application.exception.ExchangeRateInvalidResponseException;
 import com.cosmocats.marketplace.application.exception.ExchangeRateUnavailableException;
 import com.cosmocats.marketplace.application.exception.ProductAlreadyExistsException;
@@ -15,6 +21,8 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -124,6 +132,49 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleBadRates(ExchangeRateInvalidResponseException ex, HttpServletRequest request) {
         return respond(HttpStatus.BAD_GATEWAY, "exchange-rate-invalid-response", "Invalid exchange rate response",
                 "The exchange rate service sent an answer that cannot be used", request);
+    }
+
+    @ExceptionHandler(CategoryAlreadyExistsException.class)
+    public ResponseEntity<ProblemDetail> handleDuplicateCategory(CategoryAlreadyExistsException ex, HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, "category-already-exists", "Category already exists", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(CategoryInUseException.class)
+    public ResponseEntity<ProblemDetail> handleCategoryInUse(CategoryInUseException ex, HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, "category-in-use", "Category in use", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleOrderNotFound(OrderNotFoundException ex, HttpServletRequest request) {
+        return respond(HttpStatus.NOT_FOUND, "order-not-found", "Order not found", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(OrderedProductNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleOrderedProductNotFound(OrderedProductNotFoundException ex, HttpServletRequest request) {
+        return respond(HttpStatus.UNPROCESSABLE_CONTENT, "ordered-product-not-found", "Ordered product not found", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ProblemDetail> handleInsufficientStock(InsufficientStockException ex, HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, "insufficient-stock", "Insufficient stock", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidOrderStatusTransitionException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidTransition(InvalidOrderStatusTransitionException ex, HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, "invalid-status-transition", "Invalid status transition", ex.getMessage(), request);
+    }
+
+    /** A database constraint stopped the change, e.g. two parallel creates of the same name, or a product with orders. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemDetail> handleConstraintViolation(DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.warn("Constraint violation on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return respond(HttpStatus.CONFLICT, "conflict", "Conflict", "The change conflicts with existing data", request);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleConcurrentUpdate(ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, "concurrent-update", "Concurrent update",
+                "The resource was changed by another request, reload it and try again", request);
     }
 
     /** A disabled feature looks like a missing resource to the client. */

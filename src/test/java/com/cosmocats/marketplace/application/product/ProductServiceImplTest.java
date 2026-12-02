@@ -40,8 +40,9 @@ class ProductServiceImplTest {
     private ProductServiceImpl productService;
 
     @Test
-    void getProductsSortsByNameAndCutsThePage() {
-        when(productRepository.findAll()).thenReturn(List.of(named("comet"), named("Asteroid"), named("Moon"), named("Star")));
+    void getProductsCombinesPageAndTotalCount() {
+        when(productRepository.findPage(1, 2)).thenReturn(List.of(named("Moon"), named("Star")));
+        when(productRepository.count()).thenReturn(4L);
 
         PagedResult<Product> page = productService.getProducts(1, 2);
 
@@ -50,16 +51,6 @@ class ProductServiceImplTest {
         assertThat(page.size()).isEqualTo(2);
         assertThat(page.totalElements()).isEqualTo(4);
         assertThat(page.totalPages()).isEqualTo(2);
-    }
-
-    @Test
-    void getProductsBeyondLastPageIsEmpty() {
-        when(productRepository.findAll()).thenReturn(List.of(named("Star")));
-
-        PagedResult<Product> page = productService.getProducts(5, 10);
-
-        assertThat(page.content()).isEmpty();
-        assertThat(page.totalElements()).isEqualTo(1);
     }
 
     @Test
