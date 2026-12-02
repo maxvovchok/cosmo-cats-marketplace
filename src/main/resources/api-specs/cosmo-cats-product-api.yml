@@ -9,6 +9,7 @@ servers:
   - url: http://localhost:8080
 tags:
   - name: products
+  - name: cosmo-cats
 paths:
   /api/v1/products:
     get:
@@ -164,6 +165,38 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/cosmo-cats:
+    get:
+      tags: [cosmo-cats]
+      operationId: getCosmoCats
+      summary: List cosmo cats (feature toggle `feature.cosmoCats.enabled`)
+      responses:
+        '200':
+          description: All cosmo cats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CosmoCat'
+        '404':
+          $ref: '#/components/responses/FeatureNotAvailable'
+  /api/v1/kitty-products:
+    get:
+      tags: [products]
+      operationId: getKittyProducts
+      summary: Products for kittens, the toys category (feature toggle `feature.kittyProducts.enabled`)
+      responses:
+        '200':
+          description: Kitty products sorted by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/FeatureNotAvailable'
 components:
   parameters:
     ProductId:
@@ -282,6 +315,19 @@ components:
         rate:
           type: number
           example: 0.92
+    CosmoCat:
+      type: object
+      required: [name, homePlanet, email]
+      properties:
+        name:
+          type: string
+          example: Luna
+        homePlanet:
+          type: string
+          example: Moon
+        email:
+          type: string
+          format: email
     Problem:
       type: object
       description: RFC 9457 problem details
@@ -347,6 +393,12 @@ components:
             $ref: '#/components/schemas/Problem'
     CategoryNotFound:
       description: The category does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    FeatureNotAvailable:
+      description: The feature is switched off in this environment (`feature-not-available` problem type)
       content:
         application/problem+json:
           schema:
