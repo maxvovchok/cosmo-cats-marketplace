@@ -1,8 +1,26 @@
-# Local third-party stubs. Run from the project root: docker compose -f scripts/docker/compose.yaml up -d
+# Local infrastructure. Run from the project root: docker compose -f scripts/docker/compose.yaml up -d
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cosmo_cats
+      POSTGRES_USER: cosmo
+      POSTGRES_PASSWORD: cosmo
+    ports:
+      - "5433:5432"
+    volumes:
+      - cosmo-cats-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cosmo -d cosmo_cats"]
+      interval: 5s
+      retries: 10
+
   exchange-rates:
     image: wiremock/wiremock:3.13.1
     ports:
       - "8089:8080"
     volumes:
       - ../wiremock:/home/wiremock
+
+volumes:
+  cosmo-cats-data:

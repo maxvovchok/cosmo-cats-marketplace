@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-seed-categories
+      author: maksym.vovchok
+      comment: Reference data, present in every environment
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO category (id, name) VALUES
+              (nextval('category_seq'), 'Toys'),
+              (nextval('category_seq'), 'Food'),
+              (nextval('category_seq'), 'Spaceship equipment');

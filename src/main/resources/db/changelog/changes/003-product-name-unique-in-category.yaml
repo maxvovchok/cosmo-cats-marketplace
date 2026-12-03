@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-product-name-unique-in-category
+      author: maksym.vovchok
+      comment: A product name is unique inside its category, case-insensitive
+      changes:
+        - sql:
+            sql: CREATE UNIQUE INDEX uq_product_category_name ON product (category_id, lower(name));
+      rollback:
+        - sql:
+            sql: DROP INDEX uq_product_category_name;

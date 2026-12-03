@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-demo-data
+      author: maksym.vovchok
+      context: demo
+      comment: Demo catalogue and cats, only with the demo context (local profile)
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO cosmo_cat (id, name, home_planet, email) VALUES
+              (nextval('cosmo_cat_seq'), 'Captain Whiskers', 'Mars', 'whiskers@cosmo-cats.space'),
+              (nextval('cosmo_cat_seq'), 'Luna', 'Moon', 'luna@cosmo-cats.space'),
+              (nextval('cosmo_cat_seq'), 'Nebula', 'Orion', 'nebula@cosmo-cats.space');
+              INSERT INTO product (id, reference, name, description, price, stock_quantity, category_id, seller_email)
+              SELECT nextval('product_seq'), gen_random_uuid(), p.name, p.description, p.price, p.stock, c.id, 'seller@cosmo-cats.space'
+              FROM (VALUES
+                ('Anti-gravity Star Yarn', 'A yarn ball that floats in zero gravity', 12.99, 100, 'Toys'),
+                ('Comet Tail Feather Wand', 'Teaser toy made of a real comet tail', 7.25, 30, 'Toys'),
+                ('Milky Way Cosmic Milk', 'Fresh milk straight from the galaxy', 4.50, 50, 'Food'),
+                ('Nebula Catnip', 'Catnip grown in the Orion nebula', 3.10, 200, 'Food'),
+                ('Rocket Scratching Post', 'Survives a launch to orbit', 39.90, 10, 'Spaceship equipment')
+              ) AS p(name, description, price, stock, category)
+              JOIN category c ON c.name = p.category;

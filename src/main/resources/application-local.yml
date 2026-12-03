@@ -1,0 +1,4 @@
+# Local run with demo data: ./gradlew bootRun --args='--spring.profiles.active=local'
+spring:
+  liquibase:
+    contexts: default,demo

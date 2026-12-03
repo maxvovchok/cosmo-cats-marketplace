@@ -9,11 +9,18 @@ import java.util.UUID;
  */
 public interface ProductRepository {
 
-    List<Product> findAll();
+    /** Products sorted by name (case-insensitive), then by id. */
+    List<Product> findPage(int page, int size);
+
+    long count();
+
+    List<Product> findByCategoryId(Long categoryId);
 
     Optional<Product> findById(UUID id);
 
     Optional<Product> findByCategoryIdAndNameIgnoreCase(Long categoryId, String name);
+
+    boolean existsByCategoryId(Long categoryId);
 
     Product save(Product product);
 

@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.cosmocats.marketplace.domain.cat.CosmoCat;
+import com.cosmocats.marketplace.domain.cat.CosmoCatRepository;
+import java.util.List;
+import java.util.Optional;
 import com.cosmocats.marketplace.featuretoggle.FeatureFlags;
 import com.cosmocats.marketplace.featuretoggle.FeatureNotAvailableException;
 import com.cosmocats.marketplace.featuretoggle.FeatureToggleAspect;
@@ -15,8 +18,25 @@ import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 /** Goes through a real proxy with the real aspect: a mocked toggle service would pass even if the pointcut matched nothing. */
 class CosmoCatServiceTest {
 
+    private static final class FixedCats implements CosmoCatRepository {
+        @Override
+        public List<CosmoCat> findAll() {
+            return List.of(CosmoCat.builder().name("Luna").homePlanet("Moon").email("luna@cosmo-cats.space").build());
+        }
+
+        @Override
+        public Optional<CosmoCat> findByEmail(String email) {
+            return Optional.empty();
+        }
+
+        @Override
+        public CosmoCat save(CosmoCat cat) {
+            return cat;
+        }
+    }
+
     private static CosmoCatService serviceWithFlags(Map<String, Boolean> flags) {
-        AspectJProxyFactory factory = new AspectJProxyFactory(new CosmoCatServiceImpl());
+        AspectJProxyFactory factory = new AspectJProxyFactory(new CosmoCatServiceImpl(new FixedCats()));
         factory.addAspect(new FeatureToggleAspect(new FeatureToggleServiceImpl(new FeatureFlags(flags))));
         return factory.getProxy();
     }
