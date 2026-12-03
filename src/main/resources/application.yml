@@ -9,3 +9,10 @@ exchange-rate:
   base-url: ${EXCHANGE_RATE_URL:http://localhost:8089}
   connect-timeout: 1s
   read-timeout: 2s
+
+# Feature toggles, can be overridden per environment (e.g. FEATURE_KITTYPRODUCTS_ENABLED=true)
+feature:
+  cosmoCats:
+    enabled: true
+  kittyProducts:
+    enabled: false

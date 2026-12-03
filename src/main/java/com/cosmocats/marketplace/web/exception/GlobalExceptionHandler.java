@@ -6,6 +6,7 @@ import com.cosmocats.marketplace.application.exception.ExchangeRateUnavailableEx
 import com.cosmocats.marketplace.application.exception.ProductAlreadyExistsException;
 import com.cosmocats.marketplace.application.exception.ProductNotFoundException;
 import com.cosmocats.marketplace.application.exception.UnsupportedCurrencyException;
+import com.cosmocats.marketplace.featuretoggle.FeatureNotAvailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -123,6 +124,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleBadRates(ExchangeRateInvalidResponseException ex, HttpServletRequest request) {
         return respond(HttpStatus.BAD_GATEWAY, "exchange-rate-invalid-response", "Invalid exchange rate response",
                 "The exchange rate service sent an answer that cannot be used", request);
+    }
+
+    /** A disabled feature looks like a missing resource to the client. */
+    @ExceptionHandler(FeatureNotAvailableException.class)
+    public ResponseEntity<ProblemDetail> handleDisabledFeature(FeatureNotAvailableException ex, HttpServletRequest request) {
+        return respond(HttpStatus.NOT_FOUND, "feature-not-available", "Feature not available", ex.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)
