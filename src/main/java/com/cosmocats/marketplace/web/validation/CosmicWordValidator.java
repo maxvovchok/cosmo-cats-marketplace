@@ -10,7 +10,7 @@ public class CosmicWordValidator implements ConstraintValidator<CosmicWordCheck,
     /** Stems, so plural forms ("stars", "galaxies") match too. */
     private static final List<String> COSMIC_STEMS = List.of(
             "star", "galax", "comet", "cosmo", "cosmic", "space", "nebula", "planet", "moon",
-            "orbit", "meteor", "rocket", "astro", "milky way", "universe", "lunar", "solar");
+            "orbit", "meteor", "asteroid", "rocket", "astro", "milky way", "universe", "lunar", "solar");
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
