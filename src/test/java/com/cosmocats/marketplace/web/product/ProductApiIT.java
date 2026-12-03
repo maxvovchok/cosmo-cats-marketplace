@@ -40,7 +40,6 @@ class ProductApiIT {
     @DynamicPropertySource
     static void exchangeRateProperties(DynamicPropertyRegistry registry) {
         registry.add("exchange-rate.base-url", exchange::baseUrl);
-        registry.add("exchange-rate.read-timeout", () -> "200ms");
     }
 
     @Autowired

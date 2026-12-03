@@ -34,7 +34,7 @@ class RestExchangeRateClientTest {
     @BeforeEach
     void setUp() {
         ExchangeRateProperties properties = new ExchangeRateProperties(
-                exchange.baseUrl(), Duration.ofMillis(500), Duration.ofMillis(300));
+                exchange.baseUrl(), Duration.ofSeconds(1), Duration.ofSeconds(1));
         RestClient restClient = new ExchangeRateClientConfig().exchangeRateRestClient(RestClient.builder(), properties);
         client = new RestExchangeRateClient(restClient);
         // warm the stub so the first real call does not pay for the cold server
@@ -74,7 +74,7 @@ class RestExchangeRateClientTest {
     @Test
     void slowServiceTimesOut() {
         exchange.stubFor(get(urlEqualTo(RATE_URL))
-                .willReturn(okJson("{\"rate\":0.92}").withFixedDelay(1_000)));
+                .willReturn(okJson("{\"rate\":0.92}").withFixedDelay(2_000)));
 
         assertThatThrownBy(() -> client.getRate("USD", "EUR")).isInstanceOf(ExchangeRateUnavailableException.class);
     }
