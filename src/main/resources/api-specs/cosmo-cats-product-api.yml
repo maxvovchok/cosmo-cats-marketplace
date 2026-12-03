@@ -1,0 +1,359 @@
+openapi: 3.0.3
+info:
+  title: Cosmo Cats Intergalactic Marketplace – Product API
+  version: 1.0.0
+  description: |
+    CRUD for the products of the marketplace (anti-gravity yarn balls, cosmic milk and other goods).
+    All errors are returned as RFC 9457 problem details (`application/problem+json`).
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: products
+paths:
+  /api/v1/products:
+    get:
+      tags: [products]
+      operationId: getProducts
+      summary: List products, sorted by name
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [products]
+      operationId: createProduct
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Product created
+          headers:
+            Location:
+              description: URL of the created product
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '409':
+          $ref: '#/components/responses/ProductAlreadyExists'
+        '422':
+          $ref: '#/components/responses/CategoryNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/products/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [products]
+      operationId: getProduct
+      summary: Get a product by id
+      responses:
+        '200':
+          description: The product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [products]
+      operationId: updateProduct
+      summary: Replace a product. Does not create a missing product.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '409':
+          $ref: '#/components/responses/ProductAlreadyExists'
+        '422':
+          $ref: '#/components/responses/CategoryNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [products]
+      operationId: deleteProduct
+      summary: Delete a product
+      responses:
+        '204':
+          description: Product deleted
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/products/{id}/price:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [products]
+      operationId: getProductPrice
+      summary: Price of a product in another currency (rate from the Galactic Exchange service)
+      parameters:
+        - name: currency
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+            example: EUR
+      responses:
+        '200':
+          description: Converted price, rounded half-even to 2 decimals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPrice'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '422':
+          description: The exchange service does not know this currency
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '502':
+          description: The exchange service answered with something that cannot be used
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: The exchange service is down, slow or throttling; retry later
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      description: Zero-based page number
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 100000
+        default: 0
+    Size:
+      name: size
+      in: query
+      description: Page size
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  schemas:
+    ProductRequest:
+      type: object
+      required: [name, price, stockQuantity, categoryId, sellerEmail]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+          description: Must contain a cosmic word (star, galaxy, comet, ...). Unique (case-insensitive) within a category.
+          example: Anti-gravity Star Yarn
+        description:
+          type: string
+          maxLength: 500
+          example: A yarn ball that floats in zero gravity
+        price:
+          type: number
+          minimum: 0.01
+          multipleOf: 0.01
+          description: Price in USD, at most 2 decimals
+          example: 12.99
+        stockQuantity:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+          example: 100
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Must reference an existing category, otherwise 422
+          example: 1
+        sellerEmail:
+          type: string
+          format: email
+          maxLength: 254
+          example: seller@cosmo-cats.space
+    ProductResponse:
+      type: object
+      required: [id, name, price, stockQuantity, categoryId, sellerEmail]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        stockQuantity:
+          type: integer
+        categoryId:
+          type: integer
+          format: int64
+        sellerEmail:
+          type: string
+          format: email
+    ProductPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    ProductPrice:
+      type: object
+      required: [productId, currency, price, rate]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        currency:
+          type: string
+          example: EUR
+        price:
+          type: number
+          example: 11.95
+        rate:
+          type: number
+          example: 0.92
+    Problem:
+      type: object
+      description: RFC 9457 problem details
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://cosmo-cats.market/errors/product-not-found
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field:
+                    type: string
+                    example: price
+                  message:
+                    type: string
+                    example: must be greater than or equal to 0.01
+  responses:
+    ValidationFailed:
+      description: Invalid body, parameter or JSON (`validation` or `malformed-request` problem type)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+          example:
+            type: https://cosmo-cats.market/errors/validation
+            title: Validation failed
+            status: 400
+            detail: Field 'price' must be greater than or equal to 0.01.
+            instance: /api/v1/products
+            errors:
+              - field: price
+                message: must be greater than or equal to 0.01
+    ProductNotFound:
+      description: No product with this id
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ProductAlreadyExists:
+      description: A product with this name already exists in the category
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    CategoryNotFound:
+      description: The category does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: Unexpected error; details are only in the server log
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
