@@ -9,6 +9,7 @@ import com.cosmocats.marketplace.domain.product.ProductRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Category createCategory(String name) {
         ensureNameIsFree(name, null);
         Category created = categoryRepository.save(Category.builder().name(name).build());
@@ -42,6 +44,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Category renameCategory(Long id, String name) {
         Category category = getCategory(id);
         ensureNameIsFree(name, id);
@@ -50,6 +53,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteCategory(Long id) {
         getCategory(id);
         if (productRepository.existsByCategoryId(id)) {

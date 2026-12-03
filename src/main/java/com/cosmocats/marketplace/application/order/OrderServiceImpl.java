@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public Order placeOrder(String customerEmail, List<OrderLine> lines) {
         String email = customerEmail.toLowerCase(Locale.ROOT);
         if (cosmoCatRepository.findByEmail(email).isEmpty()) {
@@ -71,11 +73,13 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public Order getOrder(UUID orderNumber) {
         return orderRepository.findByOrderNumber(orderNumber).orElseThrow(() -> new OrderNotFoundException(orderNumber));
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public PagedResult<Order> getOrders(int page, int size) {
         return new PagedResult<>(orderRepository.findPage(page, size), page, size, orderRepository.count());
     }
@@ -83,6 +87,7 @@ public class OrderServiceImpl implements OrderService {
     /** Cancelling an order puts its items back on the shelf. */
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Order changeStatus(UUID orderNumber, OrderStatus status) {
         Order order = getOrder(orderNumber);
         try {
@@ -102,6 +107,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteOrder(UUID orderNumber) {
         if (!orderRepository.deleteByOrderNumber(orderNumber)) {
             throw new OrderNotFoundException(orderNumber);

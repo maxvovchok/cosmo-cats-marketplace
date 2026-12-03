@@ -18,6 +18,7 @@ import com.cosmocats.marketplace.application.exception.CategoryInUseException;
 import com.cosmocats.marketplace.application.exception.CategoryNotFoundException;
 import com.cosmocats.marketplace.domain.category.Category;
 import java.util.List;
+import com.cosmocats.marketplace.support.WebSecurityTestConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,11 +27,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(CategoryController.class)
-@Import(CategoryMapperImpl.class)
+@Import({CategoryMapperImpl.class, WebSecurityTestConfig.class})
+@WithMockUser(roles = "ADMIN")
 class CategoryControllerTest {
 
     private static final String CATEGORIES = "/api/v1/categories";

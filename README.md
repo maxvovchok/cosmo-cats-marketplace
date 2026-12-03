@@ -12,6 +12,17 @@ docker compose -f scripts/docker/compose.yaml up -d --wait     # PostgreSQL on :
 ./gradlew bootRun --args='--spring.profiles.active=local'      # API on :8080, with demo data
 ```
 
+## Security
+
+Every `/api/**` call needs a Bearer JWT from the identity provider (OAuth 2.0 resource server: RS256 signature,
+`iss`, `aud`, `exp`; roles from the `roles` claim). Locally the provider's public keys are served by WireMock;
+a token for manual testing: `java scripts/security/DevToken.java ADMIN` (see `scripts/security/README.md`).
+The report `/api/v1/reports/**` is for machines of the Intergalactic Committee and takes an `X-API-Key` instead.
+What a role may do is checked with `@PreAuthorize` on the services: `ADMIN` changes the catalogue and manages orders,
+`USER` places and reads orders, `REPORTS` reads reports.
+
+To run without any authentication: `--spring.profiles.active=local,no-auth`.
+
 Without the `local` profile only the schema and the reference categories are created.
 `DB_URL`, `DB_USER`, `DB_PASSWORD` override the database connection.
 
@@ -48,6 +59,7 @@ orders by `order_number` (`@NaturalId`).
 | `lab2-tests` | `lab1-fixes` | Lab 2, unit / controller / integration tests, CI, JaCoCo |
 | `lab2.1-feature-toggle` | `lab2-tests` | Lab 2.1, feature toggles with Spring AOP |
 | `lab3-database` | `lab2.1-feature-toggle` | Lab 3, PostgreSQL, Liquibase, Spring Data JPA, Testcontainers |
+| `lab4-security` | `lab3-database` | Lab 4.1, Spring Security: JWT resource server, API key filter, method security, no-auth profile |
 
 ## Tests
 

@@ -28,12 +28,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The whole application: controller → services → PostgreSQL in Testcontainers, exchange service stubbed by WireMock. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgresTestcontainersConfig.class)
+@ActiveProfiles("no-auth")
 class ProductApiIT {
 
     private static final String PRODUCTS = "/api/v1/products";
